@@ -1,0 +1,20 @@
+{
+  "source": "C# thinger.DataConvertLib 6.0.0.0 (the assembly referenced by the Golden application)",
+  "input_hex": "15A0017F3FA00000C0200000406000004090000040B0000040D0000040F0000041080000",
+  "expected": {
+    "feed_pump_state": true,
+    "add_pump_state": false,
+    "air_pump_state": true,
+    "circle_pump_state": false,
+    "out_valve_state": true,
+    "system_state": true,
+    "pressure_in": 1.25,
+    "pressure_out": -2.5,
+    "temp_in": 3.5,
+    "temp_out": 4.5,
+    "pressure_boiler": 5.5,
+    "level_boiler": 6.5,
+    "temp_boiler": 7.5,
+    "level_tank": 8.5
+  }
+}
