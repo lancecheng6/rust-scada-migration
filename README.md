@@ -1,49 +1,73 @@
-# Rust SCADA Showcase
-
-### A personal C# → Rust migration project
+# Rust SCADA - Windows Runtime Showcase
 
 > **AI collaboration disclosure**
 >
-> This is an AI-assisted project, and I do not present it as entirely hand-written work. The original SCADA application was an older personal C# project. I directed the migration requirements, supplied the legacy project, reviewed decisions, identified UI problems, and tested the running application. Codex/AI inspected the legacy source, proposed the architecture, generated and refactored Rust code, and helped build automated tests. This portfolio snapshot is the result of that human–AI collaboration.
+> This is an AI-assisted portfolio project. The original application was an
+> older personal C# WinForms SCADA project. The project owner supplied the
+> legacy source, defined the migration requirements, reviewed decisions,
+> identified UI problems, and tested the running application. Codex/AI inspected
+> the legacy source, proposed the architecture, generated and refactored Rust
+> code, and helped create automated tests. The result is a human-AI
+> collaboration, not entirely hand-written Rust.
 
-## What this is
+This repository contains a runtime preview of a standalone Rust rewrite of a
+personal C# Siemens S7-200 SMART SCADA application. It intentionally includes
+only the files needed to run the reviewed Windows build. Source code, build
+tooling, the original C# archive, database files, and credentials are not
+included.
 
-This is a standalone Rust desktop rewrite of my older C# WinForms SCADA side project for a clean-energy heating trainer. The legacy application used C#, WinForms, ADO.NET/Microsoft SQL Server, and S7.Net 0.17.0 to communicate with a Siemens S7-200 SMART PLC.
+## Latest update: UI and MSSQL
 
-The Rust rewrite explores the same domain with a native desktop UI, an owned async worker, S7Comm transport, SQL Server support, configuration, persistence, and deterministic loopback testing.
+This revision moves the Rust desktop UI closer to the original C# WinForms
+application. The latest interface fixes include:
+
+- The frameless login and main windows can now be dragged.
+- The Login Prompt `OK` button now responds when clicked directly on its visible
+  area.
+- The selected username is now readable in the dark login drop-down, including
+  `FixtureAdmin`.
+
+Automated regression tests cover these interactions. The UI now follows the
+original window sizes and dialog layout more closely, although exact pixel
+parity with WinForms remains partial.
+
+The application can now connect to Microsoft SQL Server. The MSSQL adapter was
+tested against an isolated SQL Server 2022 Express database. Verification
+covered the compatible `SysAdmin` and `ActualData` schema, parameterized CRUD,
+history queries, `varchar(10)` numeric storage, case-insensitive collation,
+disconnect errors, and C#/Rust result parity. This has not been validated
+against a production database.
+
+The program is still under continuous optimization. Remaining work includes UI
+refinement, additional robustness checks, and broader parity validation.
+
+**Physical PLC connectivity testing has not yet been performed.** Current S7
+evidence is limited to a deterministic loopback simulator and byte-for-byte
+request comparisons with the C# implementation. No physical Siemens S7-200
+SMART PLC/HIL test has been completed.
 
 ## Current status
 
-This is a **work-in-progress portfolio demonstration**, not a production-certified SCADA system.
+This is a work-in-progress portfolio demonstration, not a production SCADA
+system.
 
-| Area | Current state |
+| Area | Status |
 |---|---|
-| Loopback demo | **Working** — login, process mimic, configuration, history/user dialogs, controls, polling and graceful shutdown |
-| UI | **In progress** — core workflows are implemented and tested; visual polish and continued usability work remain |
-| MSSQL / SQL Server | **In progress and not live-verified** — the parameterized `tiberius` repository exists, but the demo uses an in-memory repository; no live SQL Server integration test has passed yet |
-| Siemens S7-200 SMART | **In progress and not live-verified** — protocol behavior matches captured S7.Net requests, but only a loopback simulator has been tested; no physical PLC/HIL test has been performed |
-| Production readiness | **No** — alarms, production hardening, long-run testing, deployment review and physical PLC validation are outside this showcase snapshot |
+| Loopback demo | Working - login, process mimic, parameters, history, users, PLC controls, polling, and graceful shutdown |
+| UI | Recent adjustments bring it closer to the C# WinForms layout; functional workflows are tested, and optimization continues |
+| MSSQL | Can connect to a compatible instance; tested on isolated SQL Server 2022 Express, not in production |
+| Siemens S7-200 SMART | Request bytes match C# on loopback; physical PLC connectivity test has not been performed |
+| Production readiness | No - this build must not be used to control production equipment |
 
-The original C# project had no alarm table, trend chart, CSV/PDF export, report scheduler, or PLC program download feature. Those features were not invented for this showcase.
+## Run the loopback demo
 
-## What is verified in this snapshot
-
-- The original C# reference remains unchanged.
-- DB1 decoding matches values generated directly by the legacy `thinger.DataConvertLib` assembly, including float bit patterns.
-- A transparent request recorder captured the same 23 S7 requests from C# S7.Net and the Rust client: COTP connect, Setup Communication, one DB1 read, and 20 bit-write requests covering all five control points.
-- The 23 captured requests match byte-for-byte.
-- Automated tests cover configuration, authentication, user CRUD, history, save cadence, control addresses, timeouts, reconnect behavior, server loss, database-write failure, graceful shutdown, and headless UI workflows.
-- The release executable is native and imports only Windows system DLLs. It does not require .NET, C#, Visual Studio, or Python at runtime.
-
-## Run the interactive demo
-
-This package is intended for Windows reviewers. The demo deliberately uses only an in-memory database and an S7Comm server bound to `127.0.0.1`.
+This is the simplest way to review the application. It uses an in-memory
+user/history store and an S7Comm simulator bound only to `127.0.0.1`.
 
 1. Double-click `run-simulator.cmd`.
 2. Enter any non-empty temporary local password when prompted.
-3. Log in as `FixtureAdmin` using the same password.
-4. Select **System Start** to begin simulated PLC polling.
-5. Explore parameter settings, history, user management, pump controls, and the outlet-valve confirmation flow.
+3. Log in as `FixtureAdmin` with the same password.
+4. Select **System Start** to begin simulated polling.
 
 Equivalent PowerShell command:
 
@@ -52,68 +76,49 @@ $env:SCADA_SIM_PASSWORD = '<temporary local password>'
 .\rust_scada.exe --simulate
 ```
 
-The simulator password is created only for that running process. No credential is embedded in the executable or README.
+The password exists only for that process. No login credential is embedded in
+the executable or this repository. The simulator cannot reach a physical PLC.
 
-## Important limitations
+## Run with SQL Server and PLC transport
 
-### MSSQL is not live-verified
-
-The Rust source includes a parameterized SQL Server repository compatible with the legacy `HeatingControlDB` schema. It has compiled and the non-database workflows use the same repository contract, but a live SQL Server instance was not available for the final integration run.
-
-Do not describe this snapshot as having passed a real MSSQL integration test.
-
-### Physical S7-200 SMART is not verified
-
-The Rust client reproduces the captured S7.Net request bytes and works against an in-process S7Comm server. No real S7-200 SMART PLC was connected, no PLC output was written during development, and no HIL test was performed.
-
-Do not use this snapshot to control production equipment.
-
-### UI remains in progress
-
-The functional workflows have automated headless UI coverage and the executable has been run interactively in loopback mode. The visual design and responsive polish are still being refined.
-
-## Safety design
-
-- `run-simulator.cmd` starts `--simulate`; traffic is restricted to the loopback simulator.
-- Real-PLC transport mode is read-only unless `--enable-plc-writes` is explicitly supplied.
-- No production PLC address, production database, or legacy credential is included in this package.
-- The real-SQL launch path reads its connection string only from `SCADA_DB_CONNECTION`.
-- System Stop and window close shut down polling and the backend worker without sending PLC run/stop commands.
-
-## Technical snapshot
-
-- **UI:** Rust, `eframe` / `egui` 0.38
-- **Runtime:** Tokio background worker
-- **S7 transport:** `s7comm` 0.1 with a documented local parity patch to match S7.Net 0.17 request bytes
-- **MSSQL:** `tiberius` with rustls
-- **Configuration:** Big5-compatible `PLCinfo.ini`
-- **Tests:** Rust unit/integration tests, C#-generated DB1 fixture, wire recorder comparison, and headless AccessKit UI tests
-- **Supported control points:** inlet pump, make-up pump, gas pump, circulation pump, and outlet valve
-
-The source snapshot is under `source/`. It contains no C# archive, no old `App.config`, no SQL credentials, and no production data.
-
-## Source and tests
-
-The prebuilt executable is the quickest way to review the project. To inspect or rebuild the source, install a current Rust toolchain and the native linker prerequisites for your platform, then run:
+Provide a compatible SQL Server database and your own connection string:
 
 ```powershell
-cd source
-cargo test
-cargo build --release
+$env:SCADA_DB_CONNECTION = 'Server=<host>,<port>;Database=HeatingControlDB_VERIFY;User ID=<user>;Password=<password>;TrustServerCertificate=True'
+.\rust_scada.exe --config .\PLCinfo.ini
 ```
 
-The package omits build output. `PLCinfo.ini` in the package root is the loopback-safe configuration.
+`PLCinfo.ini` is the loopback-safe default configuration. Change it only for an
+authorized isolated PLC.
+
+Real-PLC mode is read-only by default. State-changing output writes require the
+explicit `--enable-plc-writes` switch. Use that switch only on an authorized
+isolated system.
 
 ## Package contents
 
-- `rust_scada.exe` — prebuilt native Windows showcase executable
-- `run-simulator.cmd` — double-click launcher for loopback mode
-- `PLCinfo.ini` — loopback-safe S7-200 SMART configuration
-- `source/` — Rust source, tests, UI assets, examples and vendored `s7comm` patch
-- `SHA256SUMS.txt` — integrity hashes for the delivered files
+- `rust_scada.exe` - prebuilt native Windows executable; no .NET, Visual Studio,
+  Python, or MinGW runtime is required
+- `run-simulator.cmd` - double-click loopback launcher
+- `PLCinfo.ini` - loopback-safe S7-200 SMART configuration
+- `SHA256SUMS.txt` - SHA-256 hashes for the delivered files
+- `README.md` - this document
 
-## Asset and provenance note
+To verify the executable:
 
-This is a technical portfolio snapshot derived from a personal learning project. Some UI images came from the learning materials used with the original C# demonstration and should be replaced or their redistribution rights confirmed before any commercial or broader public product release.
+```powershell
+Get-FileHash .\rust_scada.exe -Algorithm SHA256
+```
 
-The legacy C# source, external course archive, local work logs, and original database configuration are intentionally not included.
+Compare the result with the `rust_scada.exe` entry in `SHA256SUMS.txt`.
+
+## Known limitations and safety
+
+- Do not connect this preview to production equipment.
+- Physical S7-200 SMART connectivity and HIL testing are still pending.
+- Exact pixel-level parity with the WinForms UI remains partial.
+- Some original panel artwork came from learning materials used with the older
+  personal project. Confirm redistribution rights before commercial or broader
+  public product use.
+- System Stop disables polling and closes the S7 session without sending PLC
+  output writes. Closing the window stops the worker cleanly.
