@@ -1,0 +1,3 @@
+# Preserve exact packaged bytes so SHA256SUMS remains valid after checkout.
+# The Big5 config fixtures intentionally retain CRLF line endings.
+* -text whitespace=cr-at-eol
